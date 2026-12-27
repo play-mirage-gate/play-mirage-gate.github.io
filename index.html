@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>منفذ السراب</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app">
+  <canvas id="cvF"></canvas>
+  <section id="title" class="screen on"><button id="b-gear" class="gear" aria-label="settings"></button><div class="logo"><h1 id="t-h"></h1><p id="t-p"></p></div><nav id="menu"><button id="b-cont" hidden></button><button id="b-new"></button><button id="b-ends"></button><button id="b-set"></button><button id="b-how"></button></nav></section>
+  <section id="cine" class="screen"><p id="c-t"></p><div id="c-big"></div><button id="c-skip"></button></section>
+  <section id="paper" class="screen"></section>
+  <section id="play" class="screen">
+    <div id="yard"><canvas id="cvY"></canvas>
+      <header id="hud"><span class="chip" id="h-day"></span><span class="chip" id="h-clock"></span><span class="chip" id="h-money"></span></header>
+      <div id="ledge"><button id="b-task" aria-label="tasks"></button><button id="b-pause" class="gear" aria-label="settings"></button></div></div>
+    <div id="win"><canvas id="cvW"></canvas><div class="glass"></div><div id="notes" aria-live="polite"></div>
+      <div id="ctr"><button id="pl-d"></button><button id="pl-b"></button></div></div>
+    <div id="side">
+      <div id="desk"><div id="docs"></div><div id="beam"></div>
+        <div id="tray"><button id="t-stp" hidden></button><div class="rail"><button id="s-ok" class="st ok"><span></span></button><button id="s-no" class="st no"><span></span></button></div></div></div>
+      <nav id="tools"></nav></div>
+    <div id="bub" hidden><div id="bub-p"></div><div><b id="bub-n"></b><p id="bub-t"></p></div></div>
+    <canvas id="cvR" hidden></canvas>
+    <div id="wire"></div>
+  </section>
+  <section id="night" class="screen"></section>
+  <section id="end" class="screen"></section>
+  <div id="tap" hidden></div>
+  <div id="raid" hidden><button id="raid-b"><img  alt=""><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="55"/></svg><b></b></button></div>
+  <div id="boot"><p id="boot-t"></p><div><i></i></div><button class="big" id="boot-r" hidden></button></div>
+  <div id="sheet" hidden><div class="card" role="dialog" aria-modal="true"><div id="sheet-b"></div></div></div>
+</div>
+<script src="icons.js"></script><script src="npcs.js"></script><script src="story1.js"></script><script src="story2.js"></script><script src="story3.js"></script><script src="packs.js"></script><script src="stage.js"></script><script src="yard.js"></script><script src="ui.js"></script><script src="game.js"></script>
+</body></html>
