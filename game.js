@@ -252,7 +252,10 @@ async function ending(id) {
 }
 
 /* ---------- القائمة والإعدادات ---------- */
-function gallery() { const got = Store.get('ends') || [], C = ['#2a5e3a', '#a3261e', '#4a3a5a', '#33507a', '#6b4a24']; sheet(`<h2>${h(U.ends)}: ${got.length} / ${Object.keys(END).length}</h2><div class="visa">${Object.entries(END).map(([k, e], i) => `<div class="${got.includes(k) ? '' : 'no'}" style="--a:${(i * 29) % 7 - 3}deg;--c:${C[i % 5]}">${h(got.includes(k) ? e.n : e.h)}</div>`).join('')}</div>${xbtn('g-x')}`, 'x'); $('g-x').onclick = closeSheet; }
+const FALL = ['crow', 'war', 'prison', 'broke', 'plague', 'alone'];
+function gallery() {
+  const got = Store.get('ends') || [], C = ['#2a5e3a', '#a3261e', '#4a3a5a', '#33507a', '#6b4a24'], E = Object.entries(END), sec = (t, L, c) => `<h3 class="vh">${h(t)}<b>${L.filter(x => got.includes(x[0])).length} / ${L.length}</b></h3><div class="visa ${c}">${L.map(([k, e], i) => `<div class="${got.includes(k) ? '' : 'no'}" style="--a:${(i * 29) % 5 - 2}deg;--c:${C[i % 5]}">${got.includes(k) ? h(e.n) : c ? h('؟|?|?|?') : h(e.h)}</div>`).join('')}</div>`;
+  sheet(`<h2>${h(U.ends)}</h2>${sec(U.endBig, E.filter(x => !FALL.includes(x[0])), '')}${sec(U.endFall, E.filter(x => FALL.includes(x[0])), 'fall')}${xbtn('g-x')}`, 'x'); $('g-x').onclick = closeSheet; }
 const controls = () => `<h3>${h(U.keysT)}</h3><div class="keys">${U.keysL.map(([n, k, p]) => `<p><span>${h(n)}</span><span dir="ltr"><kbd>${k}</kbd> <kbd>${p}</kbd></span></p>`).join('')}</div>`;
 function how() { sheet(`<h2>${h(U.how)}</h2>${U.howT.map(x => `<h3>${h(x[0])}</h3><p>${h(x[1])}</p>`).join('')}${BODY.contains('pc') || BODY.contains('pad') ? controls() : ''}${xbtn('g-x')}`, 'x'); $('g-x').onclick = closeSheet; }
 function settings(back) {
