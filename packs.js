@@ -1,1 +1,1 @@
-const PACKS = ["core", "sound", "scene0", "cast0"];
+const PACKS = ["core", "sound", "sound2", "scene0", "cast0"];
