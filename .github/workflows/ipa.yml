@@ -1,0 +1,38 @@
+name: Build iPhone app
+on: { push: { branches: [ios-app], paths-ignore: ['build/**'] } }
+permissions: { contents: write }
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          set -e
+          mkdir -p Payload/MirageGate.app build
+          A=Payload/MirageGate.app
+          xcrun --sdk iphoneos swiftc -O -target arm64-apple-ios16.0 app/main.swift -o $A/MirageGate
+          cp app/game.html app/Info.plist icons/Icon*.png $A/
+          printf 'APPL????' > $A/PkgInfo
+          plutil -convert binary1 $A/Info.plist && plutil -lint $A/Info.plist
+          file $A/MirageGate; otool -L $A/MirageGate
+          zip -qry build/Mirage-Gate.ipa Payload
+      - name: Run it in an iPhone simulator
+        continue-on-error: true
+        run: |
+          S=sim/MirageGate.app; mkdir -p $S
+          xcrun --sdk iphonesimulator swiftc -O -target arm64-apple-ios16.0-simulator app/main.swift -o $S/MirageGate
+          cp app/game.html app/Info.plist icons/Icon*.png $S/
+          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $S/Info.plist
+          plutil -replace DTPlatformName -string iphonesimulator $S/Info.plist
+          codesign -s - $S
+          ID=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          xcrun simctl install $ID $S && xcrun simctl launch $ID com.play.miragegate
+          sleep 25; xcrun simctl io $ID screenshot build/screen.png
+          xcrun simctl spawn $ID launchctl list | grep miragegate > build/running.txt || echo "not running" > build/running.txt
+      - name: Save the result
+        run: |
+          git config user.name github-actions; git config user.email github-actions@github.com
+          git add -f build && git commit -qm "Built app" && git push
