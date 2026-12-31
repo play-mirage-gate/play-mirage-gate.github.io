@@ -3,7 +3,8 @@ on: { push: { branches: [ios-app], paths-ignore: ['build/**'] } }
 permissions: { contents: write }
 jobs:
   ipa:
-    runs-on: macos-latest
+    strategy: { fail-fast: false, matrix: { os: [macos-15-intel, macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +23,7 @@ jobs:
         continue-on-error: true
         run: |
           S=sim/MirageGate.app; mkdir -p $S
-          xcrun --sdk iphonesimulator swiftc -O -target arm64-apple-ios16.0-simulator app/main.swift -o $S/MirageGate
+          xcrun --sdk iphonesimulator swiftc -O -target $(uname -m)-apple-ios16.0-simulator app/main.swift -o $S/MirageGate
           cp app/game.html app/Info.plist icons/Icon*.png $S/
           plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $S/Info.plist
           plutil -replace DTPlatformName -string iphonesimulator $S/Info.plist
@@ -35,4 +36,5 @@ jobs:
       - name: Save the result
         run: |
           git config user.name github-actions; git config user.email github-actions@github.com
-          git add -f build && git commit -qm "Built app" && git push
+          git add -f build && git commit -qm "Built app on ${{ matrix.os }}"
+          git push || echo 'another machine finished first'
