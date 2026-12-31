@@ -3,7 +3,7 @@ on: { push: { branches: [ios-app], paths-ignore: ['build/**'] } }
 permissions: { contents: write }
 jobs:
   ipa:
-    strategy: { fail-fast: false, matrix: { os: [macos-15-intel, macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15-intel, macos-15] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -11,28 +11,32 @@ jobs:
       - name: Build unsigned IPA
         run: |
           set -e
-          mkdir -p Payload/MirageGate.app build
+          mkdir -p Payload/MirageGate.app build; rm -f build/*
           A=Payload/MirageGate.app
           xcrun --sdk iphoneos swiftc -O -target arm64-apple-ios16.0 app/main.swift -o $A/MirageGate
           cp app/game.html app/Info.plist icons/Icon*.png $A/
+          ibtool --compile $A/LaunchScreen.storyboardc --target-device iphone --target-device ipad --minimum-deployment-target 16.0 app/LaunchScreen.storyboard
+          V=$(xcrun --sdk iphoneos --show-sdk-version); B=$(xcrun --sdk iphoneos --show-sdk-build-version)
+          X=$(xcodebuild -version | awk 'NR==1{split($2,a,".");printf "%02d%d%d",a[1],a[2],a[3]}'); XB=$(xcodebuild -version | awk 'NR==2{print $3}')
+          for kv in DTPlatformVersion=$V DTSDKName=iphoneos$V DTSDKBuild=$B DTPlatformBuild=$B DTXcode=$X DTXcodeBuild=$XB DTCompiler=com.apple.compilers.llvm.clang.1_0 BuildMachineOSBuild=$(sw_vers -buildVersion); do plutil -replace ${kv%%=*} -string "${kv#*=}" $A/Info.plist; done
           printf 'APPL????' > $A/PkgInfo
           plutil -convert binary1 $A/Info.plist && plutil -lint $A/Info.plist
-          file $A/MirageGate; otool -L $A/MirageGate
+          test -d $A/LaunchScreen.storyboardc
           zip -qry build/Mirage-Gate.ipa Payload
-      - name: Run it in an iPhone simulator
+      - name: Compare with and without the launch screen in a simulator
         continue-on-error: true
         run: |
-          S=sim/MirageGate.app; mkdir -p $S
-          xcrun --sdk iphonesimulator swiftc -O -target $(uname -m)-apple-ios16.0-simulator app/main.swift -o $S/MirageGate
-          cp app/game.html app/Info.plist icons/Icon*.png $S/
-          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $S/Info.plist
-          plutil -replace DTPlatformName -string iphonesimulator $S/Info.plist
-          codesign -s - $S
+          mk() { S=$1/MirageGate.app; mkdir -p $S
+            xcrun --sdk iphonesimulator swiftc -O -target $(uname -m)-apple-ios16.0-simulator app/main.swift -o $S/MirageGate
+            cp app/game.html app/Info.plist icons/Icon*.png $S/; cp -R Payload/MirageGate.app/LaunchScreen.storyboardc $S/
+            plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $S/Info.plist
+            plutil -replace DTPlatformName -string iphonesimulator $S/Info.plist
+            plutil -remove UILaunchScreen $S/Info.plist; }
+          mk good; mk bad; plutil -remove UILaunchStoryboardName bad/MirageGate.app/Info.plist; rm -r bad/MirageGate.app/LaunchScreen.storyboardc
+          codesign -s - good/MirageGate.app; codesign -s - bad/MirageGate.app
           ID=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
-          xcrun simctl install $ID $S && xcrun simctl launch $ID com.play.miragegate
-          sleep 25; xcrun simctl io $ID screenshot build/screen.png
-          xcrun simctl spawn $ID launchctl list | grep miragegate > build/running.txt || echo "not running" > build/running.txt
+          for v in bad good; do xcrun simctl install $ID $v/MirageGate.app && xcrun simctl launch $ID com.play.miragegate; sleep 25; xcrun simctl io $ID screenshot build/$v.png; xcrun simctl uninstall $ID com.play.miragegate; done
       - name: Save the result
         run: |
           git config user.name github-actions; git config user.email github-actions@github.com
